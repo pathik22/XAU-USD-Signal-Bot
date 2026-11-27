@@ -1,56 +1,68 @@
 <div align="center">
 
-# 🥇 XAU/USD (Gold) Precision Signal Bot
+# 🥇 XAU/USD (Gold) Precision Institutional SMC Bot
 
 [![Python](https://img.shields.io/badge/Python-3.9+-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Telegram API](https://img.shields.io/badge/Telegram-API-0088CC?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots)
 [![TwelveData](https://img.shields.io/badge/TwelveData-Market_Data-FF4B4B?style=for-the-badge)](https://twelvedata.com/)
 [![Railway](https://img.shields.io/badge/Railway-Deploy-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](https://railway.app/)
 
-*An institutional-grade algorithmic trading bot engineered specifically for Gold (XAU/USD). Utilizes Smart Money Concepts (SMC) including Market Structure, Liquidity Grabs, and Fair Value Gaps (FVG) to dispatch high-probability trade setups directly to Telegram.*
+*An institutional-grade algorithmic trading signal engine engineered specifically for Gold (XAU/USD). Utilizes Smart Money Concepts (SMC) including Chronological Market Structure (BOS / CHoCH), Order Block Displacement & Mitigation, Verified Liquidity Sweeps, Fair Value Gap (FVG) Retests, Wilder's Smoothed RSI, and Dynamic ATR-based Risk Management.*
 
 </div>
 
 ---
 
 ## 📑 Table of Contents
-- [About the Project](#-about-the-project)
-- [Algorithmic Strategy](#-algorithmic-strategy)
-- [Key Features](#-key-features)
+- [Strategy Architecture](#-strategy-architecture)
+- [Institutional SMC Enhancements](#-institutional-smc-enhancements)
+- [Key Risk Management Rules](#-key-risk-management-rules)
+- [Session Awareness & Timing](#-session-awareness--timing)
 - [Requirements & Setup](#-requirements--setup)
 - [Environment Variables](#-environment-variables)
-- [Deployment (Railway/Heroku)](#-deployment)
+- [Deployment](#-deployment)
 - [Disclaimer](#-disclaimer)
 
 ---
 
-## 🧠 About the Project
+## 🧠 Strategy Architecture
 
-This bot monitors the **XAU/USD (Gold)** forex market autonomously 24/5. Rather than relying on lagging indicators, it implements core **Smart Money Concepts (SMC)** logic. It processes `1-Hour` candles to determine the macro bias and `5-Minute` candles to isolate surgical entry triggers. 
-
-When a confluence of signals aligns with strict risk-management parameters, it formats a comprehensive report detailing the entry, exact stop loss, take profit, and the precise reasoning behind the trade—delivered instantly to your Telegram.
-
----
-
-## ⚙️ Algorithmic Strategy
-
-The bot scores potential trade setups out of 100 based on multiple confluences:
-
-1. **Market Structure (BOS / CHoCH)**: Analyzes the last 50 candles to map swing highs and lows.
-2. **Liquidity Grabs**: Identifies aggressive wick rejections beyond recent extremes.
-3. **Fair Value Gaps (FVG)**: Detects impulsive momentum and structural imbalances.
-4. **Key S&R Levels**: Calculates dynamic Support and Resistance zones.
-5. **Price Action Patterns**: Engulfing candles, Hammers, and Shooting Stars.
-6. **RSI Divergence**: Uses standard 14-period RSI to validate overbought/oversold extremes.
+The bot monitors the **XAU/USD (Gold)** market 24/5 with a strict multi-timeframe approach:
+1. **15-Minute Macro Structure (Non-negotiable Gate):** Maps higher-timeframe swing highs and lows into an alternating chronological ZigZag. Identifies macro trend (Higher Highs/Higher Lows or Lower Highs/Lower Lows), Breaks of Structure (BOS), and Changes of Character (CHoCH reversals). No trade is ever taken against the 15M macro trend.
+2. **5-Minute Entry & Execution:** Isolates high-probability execution setups within verified liquidity zones, order blocks, and FVGs.
 
 ---
 
-## ✨ Key Features
+## ⚙️ Institutional SMC Enhancements
 
-- **Dynamic Lot Sizing**: Strictly adheres to a predefined risk profile (e.g., exactly 3% of capital per trade).
-- **Capital Adequacy Checks**: Gold is volatile. The bot mathematically verifies if your account balance can handle the minimum lot size for a specific setup's stop-loss. If the risk is too high, it dynamically rejects the trade.
-- **Paper Trading Mode**: Safety-first testing. Generates "Paper Signals" for forward-testing without risking live capital.
-- **Session Awareness**: Operates aware of Asian, London, and New York overlapping sessions.
+1. **Chronological Market Structure (ZigZag):** Prevents lookahead bias and ensures swing highs and swing lows alternate sequentially. Accurately flags continuation BOS and reversal CHoCH.
+2. **Verified Liquidity Sweeps:** Flags a sweep only when a candle wicks beyond key swing extremes / equal levels AND aggressively closes back inside the range, confirming institutional stop hunts.
+3. **FVG Retest & Mitigation:** Requires price to retrace *into* the Fair Value Gap zone before considering an entry (rather than buying overextended momentum).
+4. **Order Blocks with Displacement:** Validates order blocks only when followed by genuine displacement momentum and ensures they remain unmitigated.
+5. **Wilder's Smoothed RSI:** Replaces erratic simple-sum formulas with standard Wilder's smoothing over historical price changes to prevent false overbought/oversold whipsaws.
+6. **ATR Volatility Sizing:** Uses 14-period Wilder's Average True Range to place stop losses safely outside market noise.
+
+---
+
+## 🛡️ Key Risk Management Rules
+
+- **Capital Protection Ceiling:** Position sizing strictly adheres to `RISK_PERCENT` (default 2% of capital). If an account is too small to take the minimum 0.01 lot without violating the strict risk ceiling, the setup is **automatically rejected**.
+- **Dynamic Structural Stop Loss:** Stop losses are placed beyond confirmed Order Blocks or Swing Highs/Lows with an ATR buffer, bound by volatility floors and safety ceilings.
+- **Multi-Target Scaling:**
+  - **TP1 (1:1.5 R:R):** Recommended partial take-profit / move stop to breakeven.
+  - **TP2 (1:2.0 R:R):** Full institutional target.
+- **Paper Trading Mode:** Defaults to paper mode (`PAPER_MODE=True`) for safe forward-testing.
+
+---
+
+## 🌐 Session Awareness & Timing
+
+Gold exhibits its cleanest institutional volume and highest liquidity during:
+- **London Session:** 13:00 - 18:00 IST (07:30 - 12:30 UTC)
+- **London / New York Overlap (Prime):** 18:00 - 21:30 IST (12:30 - 16:00 UTC)
+- **New York Session:** 21:30 - 23:30 IST (16:00 - 18:00 UTC)
+
+`TRADE_SESSIONS_ONLY=True` automatically filters out dead, low-liquidity Asian and off-hours periods to prevent whipsaws and wide spread hits.
 
 ---
 
@@ -58,33 +70,28 @@ The bot scores potential trade setups out of 100 based on multiple confluences:
 
 ### Prerequisites
 - Python 3.9+
-- A Telegram Bot Token (from [@BotFather](https://t.me/botfather))
-- A TwelveData API Key (for real-time XAU/USD data)
+- Telegram Bot Token & Chat ID
+- TwelveData API Key
 
-### Local Installation
+### Installation
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/YourUsername/GJsignal-bot.git
-   cd GJsignal-bot
-   ```
-
-2. **Install dependencies:**
+1. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Configure the script:**
-   Inside `bot.py`, locate the Configuration block and update your risk settings:
-   ```python
-   CAPITAL = 100               # Your exact real balance
-   RISK_PERCENT = 0.03         # 3% risk per trade
-   MAX_TRADES_PER_DAY = 2      # Quality over quantity
-   MIN_CONFIDENCE = 80         # Strict 80%+ confluence required
-   PAPER_MODE = True           # Set False ONLY when ready for live execution
+2. **Configure environment in `.env`:**
+   ```ini
+   TELEGRAM_TOKEN=your_bot_token
+   TELEGRAM_CHAT_ID=your_chat_id
+   TWELVEDATA_API_KEY=your_twelvedata_api_key
+   CAPITAL=200
+   RISK_PERCENT=0.02
+   TRADE_SESSIONS_ONLY=True
+   PAPER_MODE=True
    ```
 
-4. **Run the bot:**
+3. **Run the bot:**
    ```bash
    python bot.py
    ```
@@ -93,33 +100,19 @@ The bot scores potential trade setups out of 100 based on multiple confluences:
 
 ## 🔑 Environment Variables
 
-To keep your credentials secure, do **not** hardcode them. Export these environment variables locally or input them into your hosting provider's dashboard:
-
-| Variable | Description |
-|---|---|
-| `TELEGRAM_TOKEN` | The HTTP API token from BotFather. |
-| `TELEGRAM_CHAT_ID` | Your personal ID or Channel ID where signals will be sent. |
-| `TWELVEDATA_API_KEY` | Free API key from TwelveData to pull candlestick data. |
-
----
-
-## 🚀 Deployment
-
-The project is fully pre-configured for seamless cloud deployment to ensure 24/5 uptime.
-
-### Railway.app (Recommended)
-This repository includes a `railway.json` and `Procfile`. 
-1. Link your GitHub repository to a new Railway project.
-2. Add your Environment Variables in the Railway Dashboard.
-3. The bot will deploy and run automatically.
+| Variable | Default | Description |
+|---|---|---|
+| `TELEGRAM_TOKEN` | *None* | Bot token from @BotFather |
+| `TELEGRAM_CHAT_ID` | *None* | Target chat ID or Channel ID |
+| `TWELVEDATA_API_KEY` | *None* | Twelve Data API key |
+| `CAPITAL` | `200` | Account balance in USD |
+| `RISK_PERCENT` | `0.02` | Risk per trade (0.02 = 2%) |
+| `MAX_TRADES_PER_DAY` | `3` | Maximum signals allowed per day |
+| `TRADE_SESSIONS_ONLY` | `True` | Filter out low-liquidity sessions |
+| `PAPER_MODE` | `True` | Test mode without live execution |
 
 ---
 
 ## ⚠️ Disclaimer
 
-**Educational Purposes Only.** Trading Gold (XAU/USD) involves significant risk of loss and is not suitable for all investors. The algorithms provided in this repository do not constitute financial advice. Always use `PAPER_MODE` before engaging in live markets. Past performance does not guarantee future results.
-
----
-<div align="center">
-  <i>May your Stop Losses be tight and your Take Profits be hit.</i>
-</div>
+Trading Gold (XAU/USD) carries a high level of risk and may not be suitable for all investors. High volatility can work against you as well as for you. Past performance of any algorithm does not guarantee future results. Always forward-test thoroughly in paper mode before risking real capital.
