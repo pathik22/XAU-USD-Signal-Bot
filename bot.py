@@ -603,27 +603,65 @@ def calculate_lots(sl_dollars):
     return lots, round(actual_risk, 2), is_safe, reason
 
 # ============================================
-# SESSION MANAGEMENT
+# SESSION & MARKET SCHEDULE MANAGEMENT
 # ============================================
 def get_session():
     """
-    Classifies the current global market session for Gold liquidity analysis.
-    London and New York sessions offer the deepest institutional volume and cleanest moves.
+    Classifies the current global market session for Gold liquidity analysis in IST (UTC+5:30):
+    - London Session: 13:00 - 18:00 IST
+    - London/NY Overlap: 18:00 - 21:30 IST (Prime institutional Gold volatility)
+    - New York Session: 21:30 - 03:30 AM IST (Wall Street active trading)
+    - Asian Session: 05:00 - 13:00 IST
+    - Broker Rollover / Off Hours: 03:30 - 04:30 AM IST (Daily spread widening maintenance)
     """
-    h = datetime.now(IST).hour
-    m = datetime.now(IST).minute
-    time_float = h + (m / 60.0)
+    now = datetime.now(IST)
+    time_float = now.hour + (now.minute / 60.0)
 
     if 13.0 <= time_float < 18.0:
         return "London Session 🇬🇧", True
     elif 18.0 <= time_float < 21.5:
         return "London/NY Overlap ⚡", True
-    elif 21.5 <= time_float < 23.5:
+    elif time_float >= 21.5 or time_float < 3.5:
         return "New York Session 🗽", True
     elif 5.0 <= time_float < 13.0:
         return "Asian Session 🌏", False
     else:
-        return "Off Hours 🌙", False
+        return "Broker Rollover Break 🌙", False
+
+def is_market_open(now_dt=None):
+    """
+    Accurate Forex/Gold market schedule in IST (UTC+5:30):
+    - Market closes for weekend: Saturday morning at ~03:30/04:00 AM IST (Friday 5:00 PM EST).
+    - Market reopens for week: Monday morning at 03:30 AM IST (Sunday 5:00 PM EST).
+    - Daily rollover break: 03:30 AM - 04:30 AM IST (Tue - Fri).
+    """
+    if now_dt is None:
+        now_dt = datetime.now(IST)
+
+    weekday = now_dt.weekday()  # Monday=0, ..., Saturday=5, Sunday=6
+    time_float = now_dt.hour + (now_dt.minute / 60.0)
+
+    # Saturday: Open until Friday US close at ~03:30/04:00 AM IST
+    if weekday == 5:
+        if time_float >= 3.75:  # Closes after 03:45 AM IST Saturday
+            return False, "Weekend (Market Closed until Monday 03:30 AM IST)"
+        return True, "Friday NY Session Final Hours"
+
+    # Sunday: Market is completely closed all day until Monday 03:30 AM IST
+    if weekday == 6:
+        return False, "Weekend (Market Closed until Monday 03:30 AM IST)"
+
+    # Monday: Closed until Sunday NY open at 03:30 AM IST
+    if weekday == 0:
+        if time_float < 3.5:
+            return False, "Weekend (Opening Monday at 03:30 AM IST)"
+        return True, "Market Open"
+
+    # Tuesday - Friday: Daily 1-hr rollover spread break (03:30 - 04:30 AM IST)
+    if 3.5 <= time_float < 4.5:
+        return False, "Daily Broker Rollover Break (03:30 - 04:30 AM IST)"
+
+    return True, "Market Open"
 
 # ============================================
 # SIGNAL GENERATION ENGINE
@@ -946,10 +984,11 @@ def main():
                 time.sleep(1800)
                 continue
 
-            # Skip weekends (Forex market closed Saturday and Sunday)
-            if now.weekday() in [5, 6]:
-                print("Weekend detected (Market Closed). Sleeping 1 hour...")
-                time.sleep(3600)
+            # Check real global market open status (Forex/Gold closes ~03:30/04:00 AM IST Saturday)
+            market_open, market_status = is_market_open(now)
+            if not market_open:
+                print(f"Market Closed: {market_status}. Sleeping 15 minutes...")
+                time.sleep(900)
                 continue
 
             # Fetch multi-timeframe candle data
